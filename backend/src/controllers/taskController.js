@@ -1,4 +1,3 @@
-// src/controllers/taskController.js
 const prisma = require('../config/db')
 
 // ─────────────────────────────────────────────────────────────────
@@ -111,6 +110,20 @@ const createTask = async (req, res) => {
           success: false,
           message: 'Assignee must be a member of this project.',
         })
+      }
+
+      // NEW: Block Managers from assigning to Admins
+      if (req.user.role === 'MANAGER') {
+        const assigneeUser = await prisma.user.findUnique({ 
+          where: { id: finalAssigneeId }, 
+          select: { role: true } 
+        });
+        if (assigneeUser?.role === 'ADMIN') {
+          return res.status(403).json({ 
+            success: false, 
+            message: 'Managers cannot assign tasks to Admins.' 
+          });
+        }
       }
     }
 
@@ -297,7 +310,23 @@ const updateTask = async (req, res) => {
       if (priority)             updateData.priority    = priority
       if (storyPoints)          updateData.storyPoints = parseInt(storyPoints)
       if (dueDate !== undefined) updateData.dueDate    = dueDate ? new Date(dueDate) : null
-      if (assigneeId !== undefined) updateData.assigneeId = assigneeId || null
+      
+      if (assigneeId !== undefined) {
+        // NEW: Block Managers from assigning to Admins
+        if (req.user.role === 'MANAGER' && assigneeId !== null) {
+          const assigneeUser = await prisma.user.findUnique({ 
+            where: { id: assigneeId }, 
+            select: { role: true } 
+          });
+          if (assigneeUser?.role === 'ADMIN') {
+            return res.status(403).json({ 
+              success: false, 
+              message: 'Managers cannot assign tasks to Admins.' 
+            });
+          }
+        }
+        updateData.assigneeId = assigneeId || null;
+      }
     }
 
     // Status — any permitted user can update

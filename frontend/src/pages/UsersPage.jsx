@@ -1,5 +1,4 @@
 // src/pages/UsersPage.jsx  (Admin only)
-import { useAuth } from '../context/AuthContext'
 import { useState, useEffect, useCallback } from 'react'
 import {
   Users, Search, UserPlus, ShieldCheck,
@@ -19,7 +18,6 @@ const ROLE_BADGE = {
 }
 
 const UsersPage = () => {
-  const { user: currentUser, refreshUser } = useAuth()
   const { user: currentUser } = useAuth()
   const [users, setUsers]     = useState([])
   const [loading, setLoading] = useState(true)
@@ -59,32 +57,28 @@ const UsersPage = () => {
   }
 
   const handleSubmit = async (e) => {
-  e.preventDefault()
-  if (!form.name || !form.email) { toast.error('Name and email are required.'); return }
-  setSubmitting(true)
-  try {
-    if (editUser) {
-      const payload = { name: form.name, role: form.role }
-      if (form.password) payload.password = form.password
-      await api.patch(`/users/${editUser.id}`, payload)
-      toast.success('User updated successfully.')
-      // If we just changed OUR OWN role, refresh the auth context
-      if (editUser.id === currentUser?.id) {
-        await refreshUser()
+    e.preventDefault()
+    if (!form.name || !form.email) { toast.error('Name and email are required.'); return }
+    setSubmitting(true)
+    try {
+      if (editUser) {
+        const payload = { name: form.name, role: form.role }
+        if (form.password) payload.password = form.password
+        await api.patch(`/users/${editUser.id}`, payload)
+        toast.success('User updated.')
+      } else {
+        if (!form.password) { toast.error('Password is required.'); setSubmitting(false); return }
+        await api.post('/auth/register', form)
+        toast.success('User created.')
       }
-    } else {
-      if (!form.password) { toast.error('Password is required.'); setSubmitting(false); return }
-      await api.post('/auth/register', form)
-      toast.success(`User created with role: ${form.role}`)
+      setShowModal(false)
+      fetchUsers()
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Operation failed.')
+    } finally {
+      setSubmitting(false)
     }
-    setShowModal(false)
-    fetchUsers()
-  } catch (err) {
-    toast.error(err.response?.data?.message || 'Operation failed.')
-  } finally {
-    setSubmitting(false)
   }
-}
 
   const toggleActive = async (u) => {
     if (u.id === currentUser?.id) { toast.error('You cannot deactivate your own account.'); return }

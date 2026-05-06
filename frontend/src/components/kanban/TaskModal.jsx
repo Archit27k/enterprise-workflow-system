@@ -1,4 +1,3 @@
-// src/components/kanban/TaskModal.jsx
 import { useState, useEffect } from 'react'
 import {
   Calendar, Tag, User, Zap, AlignLeft,
@@ -109,6 +108,11 @@ const TaskModal = () => {
       setSubmitting(false)
     }
   }
+
+  // Filter out ADMINs if the current user is only a MANAGER
+  const availableMembers = (isManager && !isAdmin) 
+    ? members.filter(m => m.role !== 'ADMIN') 
+    : members;
 
   const priorityColors = {
     LOW: 'text-green-600 bg-green-50 border-green-200',
@@ -370,7 +374,8 @@ const TaskModal = () => {
                 className="input flex-1"
               >
                 <option value="">— Unassigned —</option>
-                {members.map((m) => (
+                {/* Changed members.map to availableMembers.map */}
+                {availableMembers.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name} ({m.role}) {m.workloadScore != null ? `• Load: ${m.workloadScore}` : ''}
                   </option>
